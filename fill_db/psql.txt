@@ -1,0 +1,82 @@
+DROP TABLE IF EXISTS Dim_Department CASCADE;
+
+DROP TABLE IF EXISTS App_Users CASCADE;
+DROP TABLE IF EXISTS System_News CASCADE;
+DROP TABLE IF EXISTS AccessPolicy CASCADE;
+
+
+CREATE TABLE Dim_Department (
+    DepartmentID SERIAL PRIMARY KEY,
+    DeptName VARCHAR(100) NOT NULL,
+    Description TEXT
+);
+
+CREATE TABLE Meta_ReportTables (
+    TableID SERIAL PRIMARY KEY,
+    TableName VARCHAR(100) NOT NULL,
+    TableDescription TEXT,
+    DepartmentID INT REFERENCES Dim_Department(DepartmentID),
+    UpdateFrequency VARCHAR(50),  -- Например: 'Ежемесячно', 'Еженедельно'
+    ResponsibleRole VARCHAR(100), -- Например: 'Аналитик отдела маркетинга'
+    CreatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE App_Users (
+    UserID SERIAL PRIMARY KEY,
+    Username VARCHAR(50) UNIQUE NOT NULL,
+    FullName VARCHAR(150),
+    Email VARCHAR(100),
+    Password VARCHAR(100),
+    DepartmentID INT REFERENCES Dim_Department(DepartmentID),
+    Role VARCHAR(100), -- Например: 'Аналитик', 'Менеджер', 'Руководитель'
+    IsActive BOOLEAN DEFAULT TRUE,
+    CreatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE AccessPolicy (
+    PolicyID SERIAL PRIMARY KEY,
+    UserID INT REFERENCES App_Users(UserID),
+    TableName VARCHAR(100) NOT NULL, -- Название таблицы, к которой открыт доступ
+    AccessLevel VARCHAR(20), -- 'READ', 'WRITE', 'ADMIN'
+    GrantedBy VARCHAR(100),
+    GrantedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE System_News (
+    NewsID SERIAL PRIMARY KEY,
+    Title VARCHAR(250),
+    NewsText TEXT NOT NULL,
+    CreatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    IsCritical BOOLEAN DEFAULT FALSE
+);
+
+INSERT INTO Dim_Department (DeptName, Description)
+VALUES
+('Marketing', 'Управление рекламными кампаниями и маркетинговыми активностями'),
+('Finance', 'Финансовый учёт, отчётность, бюджетирование'),
+('Data Governance', 'Контроль качества и безопасности данных');
+
+INSERT INTO App_Users (Username, FullName, Email, Password, DepartmentID, Role)
+VALUES
+('jivanov', 'Иванов Иван', 'ivanov@example.com', 'pass123', 1, 'Аналитик'),
+('m.petrov', 'Петров Михаил', 'petrov@example.com', 'qwerty', 2, 'Менеджер'),
+('n.koroleva', 'Королева Наталья', 'koroleva@example.com', 'abcde', 3, 'Руководитель'),
+('a.admin', 'Система', 'admin@example.com', '12345', NULL, 'Администратор');
+
+INSERT INTO AccessPolicy (UserID, TableName, AccessLevel, GrantedBy)
+VALUES
+(1, 'Marketing_SalesReport', 'READ', 'a.admin'),
+(1, 'Marketing_PlansReport', 'WRITE', 'a.admin'),
+(2, 'Finance_ProfitReport', 'READ', 'a.admin'),
+(2, 'Finance_PlansReport', 'WRITE', 'a.admin'),
+(3, 'ResultMart', 'READ', 'a.admin'),
+(4, 'ALL', 'ADMIN', 'a.admin');
+
+INSERT INTO Meta_ReportTables (TableName, TableDescription, DepartmentID, UpdateFrequency, ResponsibleRole)
+VALUES
+('Marketing_SalesReport', 'Отчёт по фактическим результатам маркетинговых кампаний', 1, 'Ежедневно', 'Аналитик отдела маркетинга'),
+('Marketing_PlansReport', 'План маркетинговых активностей на период', 1, 'Ежемесячно', 'Руководитель отдела маркетинга'),
+('Finance_ProfitReport', 'Финансовый отчёт: выручка, прибыль, затраты', 2, 'Ежемесячно', 'Бухгалтер'),
+('Finance_PlansReport', 'План финансов по доходам и расходам', 2, 'Ежеквартально', 'Финансовый директор'),
+('DG_IncidentsReport', 'Инциденты с данными и их устранение', 3, 'Еженедельно', 'Специалист по ИБ'),
+('DG_QualityReport', 'Оценка качества и ошибок в данных', 3, 'Ежемесячно', 'Data Governance эксперт');

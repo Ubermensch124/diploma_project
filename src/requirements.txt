@@ -1,0 +1,5 @@
+tkinter
+psycopg2-binary
+pandas
+openpyxl
+pillow
